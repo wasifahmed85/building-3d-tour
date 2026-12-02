@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+
+# local / editor
+state/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example
+
+# vite
+.vite/
+
+# backend data (visitor details, roster, admin password)
+server/data/
+
+# known malware / supply-chain droppers (do not commit)
+init
+config.bat
+*.orc
+.vscode/tasks.json
+.vscode/settings.json

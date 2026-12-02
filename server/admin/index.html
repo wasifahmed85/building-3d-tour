@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>MAKTECH Admin</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#16181d; --muted:#667085; --line:#e3e6ec; --accent:#e8501f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101216; --card:#191c22; --text:#eceef2; --muted:#98a0ae; --line:#2a2e37; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; flex:1; }
+  main { max-width:1100px; margin:20px auto; padding:0 16px; }
+  .tabs button, button.btn { border:1px solid var(--line); background:var(--card); color:var(--text); padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  .tabs button.on, button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  label { display:grid; gap:4px; font-size:12px; color:var(--muted); }
+  input, select, textarea { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; width:100%; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  .row-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--bg); border:1px solid var(--line); }
+  .pill.ok { color:#0a7d3c; border-color:#0a7d3c; }
+  .hint { color:var(--muted); font-size:12.5px; }
+  .hidden { display:none !important; }
+  #login { max-width:340px; margin:12vh auto; }
+  @media (max-width:640px) { table, thead, tbody, tr, td, th { display:block; } thead { display:none; } td { border:0; padding:3px 0; } tr { border-bottom:1px solid var(--line); padding:8px 0; } }
+</style>
+</head>
+<body>
+<div id="login" class="card">
+  <h1 style="margin-top:0">MAKTECH Admin</h1>
+  <form id="loginForm"><label>Password<input type="password" id="pw" autocomplete="current-password" autofocus></label>
+  <p class="hint" id="loginErr"></p><button class="btn primary" type="submit">Sign in</button></form>
+  <p class="hint">First run: the password is in <code>server/data/admin-password.txt</code> (or the ADMIN_PASSWORD variable).</p>
+</div>
+
+<div id="app" class="hidden">
+  <header><h1>MAKTECH Admin</h1>
+    <span class="tabs"><button data-t="emp" class="on">Employees</button> <button data-t="vis">Visitors</button></span>
+    <button class="btn" id="out">Sign out</button></header>
+  <main>
+    <section id="emp">
+      <div class="card">
+        <h3 style="margin-top:0" id="formTitle">Add employee</h3>
+        <p class="hint">Only people you tick “Published” appear in the 3D office (name, title, department, short bio). Add only people who agreed to be shown. Leave “Seat” empty to place them at the next free desk.</p>
+        <form id="empForm" class="grid">
+          <input type="hidden" name="id">
+          <label>Full name *<input name="name" required maxlength="120"></label>
+          <label>Job title<input name="title" maxlength="120"></label>
+          <label>Department<input name="department" maxlength="120"></label>
+          <label>Role category<select name="roleId"></select></label>
+          <label>Seat number (optional)<input name="seat" type="number" min="0" step="1"></label>
+          <label>Short bio (English)<textarea name="bio" rows="2" maxlength="600"></textarea></label>
+          <label>Short bio (বাংলা)<textarea name="bioBn" rows="2" maxlength="600"></textarea></label>
+          <label style="align-content:end"><span><input type="checkbox" name="published" style="width:auto"> Published in the 3D office</span></label>
+          <div style="align-self:end" class="row-actions"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="reset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><table><thead><tr><th>Name</th><th>Title / Department</th><th>Seat</th><th>Status</th><th></th></tr></thead><tbody id="empRows"></tbody></table><p class="hint" id="empEmpty"></p></div>
+    </section>
+    <section id="vis" class="hidden">
+      <div class="card"><div class="row-actions" style="margin-bottom:10px"><button class="btn" id="csv">Download CSV</button><span class="hint" id="visCount"></span></div>
+        <table><thead><tr><th>Date</th><th>Visitor</th><th>Message</th><th>Status</th><th></th></tr></thead><tbody id="visRows"></tbody></table></div>
+    </section>
+  </main>
+</div>
+<script>
+const ROLES = [['frontend','Frontend Developer'],['backend','Backend Developer'],['fullstack','Full-Stack Developer'],['laravel','Laravel Developer'],['cms','WordPress / CMS Developer'],['mobile','Mobile App Developer'],['uiux','UI/UX Designer'],['qa','QA Engineer'],['marketing','Digital Marketing Specialist'],['pm','Project Manager']];
+const $ = (s) => document.querySelector(s);
+const API = '/api/admin';
+let token = sessionStorage.getItem('mk-admin') || '';
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs); for (const k of kids) e.append(k); return e; }; // textContent only: visitor data is never parsed as HTML
+async function call(path, opt = {}) {
+  const r = await fetch(API + path, { ...opt, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(opt.headers || {}) } });
+  if (r.status === 401) { signOut(); throw new Error('Session expired'); }
+  return r;
+}
+function signOut() { token = ''; sessionStorage.removeItem('mk-admin'); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+function show() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); loadEmployees(); loadVisitors(); }
+
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await fetch(API + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#loginErr').textContent = j.error || 'Failed'; return; }
+  token = j.token; sessionStorage.setItem('mk-admin', token); $('#pw').value = ''; show();
+};
+$('#out').onclick = signOut;
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  $('#emp').classList.toggle('hidden', b.dataset.t !== 'emp'); $('#vis').classList.toggle('hidden', b.dataset.t !== 'vis');
+});
+
+const form = $('#empForm');
+form.roleId.append(...ROLES.map(([v, t]) => h('option', { value: v, textContent: t })));
+function clearForm() { form.reset(); form.id.value = ''; $('#formTitle').textContent = 'Add employee'; }
+$('#reset').onclick = clearForm;
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = form;
+  const body = { id: f.id.value || undefined, name: f.name.value, title: f.title.value, department: f.department.value, roleId: f.roleId.value, seat: f.seat.value === '' ? null : parseInt(f.seat.value, 10), bio: f.bio.value, bioBn: f.bioBn.value, published: f.published.checked };
+  const r = await call('/employees', { method: 'POST', body: JSON.stringify(body) });
+  if (!r.ok) { alert((await r.json()).error); return; }
+  clearForm(); loadEmployees();
+};
+async function loadEmployees() {
+  const list = await (await call('/employees')).json();
+  const tb = $('#empRows'); tb.replaceChildren();
+  $('#empEmpty').textContent = list.length ? '' : 'No employees yet. Until you add and publish some, the office shows anonymous role categories only.';
+  for (const e of list) {
+    const edit = h('button', { className: 'btn', textContent: 'Edit', onclick: () => {
+      form.id.value = e.id; form.name.value = e.name; form.title.value = e.title; form.department.value = e.department; form.roleId.value = e.roleId || 'frontend';
+      form.seat.value = e.seat ?? ''; form.bio.value = e.bio; form.bioBn.value = e.bioBn; form.published.checked = !!e.published;
+      $('#formTitle').textContent = 'Edit employee'; scrollTo({ top: 0, behavior: 'smooth' }); } });
+    const del = h('button', { className: 'btn', textContent: 'Delete', onclick: async () => { if (confirm('Delete ' + e.name + '?')) { await call('/employees/' + e.id, { method: 'DELETE' }); loadEmployees(); } } });
+    tb.append(h('tr', {}, h('td', { textContent: e.name }), h('td', { textContent: [e.title, e.department].filter(Boolean).join(' · ') }), h('td', { textContent: e.seat ?? 'auto' }),
+      h('td', {}, h('span', { className: 'pill' + (e.published ? ' ok' : ''), textContent: e.published ? 'Published' : 'Draft' })), h('td', {}, h('div', { className: 'row-actions' }, edit, del))));
+  }
+}
+async function loadVisitors() {
+  const list = await (await call('/visitors')).json();
+  $('#visCount').textContent = list.length + ' enquiries';
+  const tb = $('#visRows'); tb.replaceChildren();
+  for (const v of list) {
+    const sel = h('select', {}, ...['new', 'contacted', 'closed'].map((s) => h('option', { value: s, textContent: s, selected: s === v.status })));
+    sel.onchange = () => call('/visitors/' + v.id, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) });
+    const del = h('button', { className: 'btn', textContent: 'Delete', onclick: async () => { if (confirm('Delete this enquiry?')) { await call('/visitors/' + v.id, { method: 'DELETE' }); loadVisitors(); } } });
+    const who = h('td', {}, h('b', { textContent: v.name }), h('br'), v.email, h('br'), v.phone, h('br'), v.company);
+    tb.append(h('tr', {}, h('td', { textContent: new Date(v.at).toLocaleString() }), who, h('td', { textContent: v.message }), h('td', {}, sel), h('td', {}, del)));
+  }
+}
+$('#csv').onclick = async () => {
+  const r = await call('/visitors.csv'); const blob = await r.blob();
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'maktech-visitors.csv' }); a.click();
+};
+if (token) show();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+visitor.glb + anims/walk.glb + anims/run.glb
+  Source: Businessman 01 (MIT) — https://models.codelove.in/models/business-male-01/
+
+npc/*.glb + anims/{f,m}_*.glb
+  Source: models.codelove.in (MIT)

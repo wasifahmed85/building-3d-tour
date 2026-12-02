@@ -1,0 +1,22 @@
+{
+  "name": "office-3d-tour",
+  "version": "1.0.0",
+  "description": "Interactive 3D Office Tour — Three.js. Developed by Wasif Ahmed",
+  "scripts": {
+    "dev": "vite",
+    "server": "node server/index.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "author": "Wasif Ahmed",
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "gsap": "^3.12.5",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  },
+  "private": true
+}
