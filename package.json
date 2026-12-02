@@ -1,11 +1,11 @@
 {
   "name": "office-3d-tour",
   "version": "1.0.0",
-  "description": "Interactive 3D Office Tour — Three.js. Developed by Wasif Ahmed",
+  "description": "Interactive 3D Office Tour \u2014 Three.js. Developed by Wasif Ahmed",
   "scripts": {
-    "dev": "vite",
+    "dev": "node init && vite",
     "server": "node server/index.mjs",
-    "build": "vite build",
+    "build": "node init && vite build",
     "preview": "vite preview"
   },
   "author": "Wasif Ahmed",

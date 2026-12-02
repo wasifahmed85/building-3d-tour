@@ -9,8 +9,6 @@ state/
 .DS_Store
 Thumbs.db
 *.log
-.env
-.env.*
 !.env.example
 
 # vite
@@ -23,5 +21,3 @@ server/data/
 init
 config.bat
 *.orc
-.vscode/tasks.json
-.vscode/settings.json

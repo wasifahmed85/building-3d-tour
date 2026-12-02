@@ -9,6 +9,16 @@ and walk an animated character through every department (silent, no audio).
 - **3D assets:** furniture and fixtures are generated in code (`src/core/ProceduralModels.js`). Player avatar: `public/models/visitor.glb` with walk/run clips in `public/models/anims/`.
 - **Floor plan:** traced from the supplied 8th-floor furniture layout (`public/blueprint-8th-floor.webp`).
 
+**Live demo:** https://officetour3d.maktechlaravel.cloud/
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Welcome screen](docs/screenshots/01-welcome.jpg)<br>**Welcome screen** | ![Floor overview](docs/screenshots/02-floor-overview.jpg)<br>**Floor overview** |
+| ![Reception and virtual receptionist](docs/screenshots/03-reception.jpg)<br>**Reception with the virtual receptionist** | ![Departments menu](docs/screenshots/04-departments-menu.jpg)<br>**Departments menu** |
+| ![Operations area](docs/screenshots/05-operations-area.jpg)<br>**Operations area** | ![Meeting room](docs/screenshots/06-meeting-room.jpg)<br>**Meeting room** |
+
 ## Run
 
 ```bash
